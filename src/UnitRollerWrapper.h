@@ -38,8 +38,21 @@ public:
     void setPosMaxCurrentA(float posMaxCurrentA);
 
 private:
+    void updateSimulation();
+
     UnitRollerI2C _roller;
     bool _initialized = false;
+    bool _simulating = false;
+    bool _outputEnabled = false;
+    roller_mode_t _mode = ROLLER_MODE_CURRENT;
+    unsigned long _lastSimulationUpdateUs = 0;
+    float _simulatedVinV = 12.0f;
+    float _simulatedCurrentA = 0.0f;
+    float _simulatedSpeedRpm = 0.0f;
+    float _simulatedPosRev = 0.0f;
+    float _targetCurrentA = 0.0f;
+    float _targetSpeedRpm = 0.0f;
+    float _targetPosRev = 0.0f;
 };
 
 

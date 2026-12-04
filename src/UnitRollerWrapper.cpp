@@ -1,4 +1,6 @@
 #include "UnitRollerWrapper.h"
+#include <Arduino.h>
+#include <cmath>
 
 namespace
 {
@@ -12,16 +14,20 @@ namespace
 
 bool UnitRollerWrapper::begin(TwoWire *wire, uint8_t addr, uint8_t sda, uint8_t scl, uint32_t speed)
 {
-    if (_initialized)
+  if (_initialized || _simulating)
     {
-        return true;
+    return _initialized;
     }
     _initialized = _roller.begin(wire, addr, sda, scl, speed);
+  _simulating = !_initialized;
+  _lastSimulationUpdateUs = micros();
     return _initialized;
 }
 
 void UnitRollerWrapper::setMode(roller_mode_t mode)
 {
+  updateSimulation();
+  _mode = mode;
     if (!_initialized)
     {
         return;
@@ -31,6 +37,8 @@ void UnitRollerWrapper::setMode(roller_mode_t mode)
 
 void UnitRollerWrapper::setOutput(uint8_t en)
 {
+  updateSimulation();
+  _outputEnabled = en != 0;
     if (!_initialized)
     {
         return;
@@ -43,9 +51,10 @@ void UnitRollerWrapper::setOutput(uint8_t en)
 ///////////////////////////////////////////////////////////////////////////////
 float UnitRollerWrapper::getVinV()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _simulatedVinV;
     }
     const int32_t vinReadback = _roller.getVin(); // 電源電圧フィードバック値[10mV]
     return (float)vinReadback / 100.0f;
@@ -53,9 +62,10 @@ float UnitRollerWrapper::getVinV()
 
 float UnitRollerWrapper::getCurrentA()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _simulatedCurrentA;
     }
     const int32_t currentReadback = _roller.getCurrentReadback(); // 電流フィードバック値[0.00001A]
     return (float)currentReadback / 100000.0f;
@@ -63,9 +73,10 @@ float UnitRollerWrapper::getCurrentA()
 
 float UnitRollerWrapper::getSpeedRpm()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _simulatedSpeedRpm;
     }
     const int32_t speedReadback = _roller.getSpeedReadback(); // 速度フィードバック値[0.01rpm]
     return (float)speedReadback / 100.0f;
@@ -73,9 +84,10 @@ float UnitRollerWrapper::getSpeedRpm()
 
 float UnitRollerWrapper::getPosRev()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _simulatedPosRev;
     }
     const int32_t pos = _roller.getPosReadback(); // 位置フィードバック値[0.01deg]
     return (float)pos / 36000.0f;
@@ -86,6 +98,8 @@ float UnitRollerWrapper::getPosRev()
 ///////////////////////////////////////////////////////////////////////////////
 void UnitRollerWrapper::setTargetCurrentA(float currentA)
 {
+  updateSimulation();
+  _targetCurrentA = currentA;
     if (!_initialized)
     {
         return;
@@ -96,9 +110,10 @@ void UnitRollerWrapper::setTargetCurrentA(float currentA)
 
 float UnitRollerWrapper::getTargetCurrentA()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _targetCurrentA;
     }
     const int32_t targetCurrent = _roller.getCurrent(); // 電流指示値[0.00001A]
     return (float)targetCurrent / 100000.0f;
@@ -109,6 +124,8 @@ float UnitRollerWrapper::getTargetCurrentA()
 ///////////////////////////////////////////////////////////////////////////////
 void UnitRollerWrapper::setTargetSpeedRpm(float speedRpm)
 {
+  updateSimulation();
+  _targetSpeedRpm = speedRpm;
     if (!_initialized)
     {
         return;
@@ -119,9 +136,10 @@ void UnitRollerWrapper::setTargetSpeedRpm(float speedRpm)
 
 float UnitRollerWrapper::getTargetSpeedRpm()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _targetSpeedRpm;
     }
     const int32_t targetSpeed = _roller.getSpeed(); // 速度指示値[0.01rpm]
     return (float)targetSpeed / 100.0f;
@@ -179,6 +197,8 @@ void UnitRollerWrapper::setSpeedMaxCurrentA(float speedMaxCurrentA)
 ///////////////////////////////////////////////////////////////////////////////
 void UnitRollerWrapper::setTargetPosRev(float posRev)
 {
+  updateSimulation();
+  _targetPosRev = posRev;
     if (!_initialized)
     {
         return;
@@ -189,9 +209,10 @@ void UnitRollerWrapper::setTargetPosRev(float posRev)
 
 float UnitRollerWrapper::getTargetPosRev()
 {
+  updateSimulation();
     if (!_initialized)
     {
-        return 0.0f;
+    return _targetPosRev;
     }
     const int32_t pos = _roller.getPos(); // 位置指示値[0.01deg]
     return (float)pos / 36000.0f;
@@ -240,4 +261,48 @@ void UnitRollerWrapper::setPosMaxCurrentA(float posMaxCurrentA)
   }
   const int32_t posMaxCurrent = static_cast<int32_t>(posMaxCurrentA * 100000.0f); // 位置制御モードの最大電流指示値[0.00001A]
   _roller.setPosMaxCurrent(posMaxCurrent);
+}
+
+void UnitRollerWrapper::updateSimulation()
+{
+  if (!_simulating)
+  {
+    return;
+  }
+
+  const unsigned long nowUs = micros();
+  float elapsedSec = static_cast<float>(nowUs - _lastSimulationUpdateUs) / 1000000.0f;
+  _lastSimulationUpdateUs = nowUs;
+  elapsedSec = std::min(elapsedSec, 0.1f);
+
+  float desiredSpeedRpm = 0.0f;
+  if (_outputEnabled)
+  {
+    switch (_mode)
+    {
+    case ROLLER_MODE_CURRENT:
+      _simulatedCurrentA = _targetCurrentA;
+      desiredSpeedRpm = _simulatedSpeedRpm + _targetCurrentA * 120.0f * elapsedSec;
+      break;
+    case ROLLER_MODE_SPEED:
+      desiredSpeedRpm = _targetSpeedRpm;
+      _simulatedCurrentA = (desiredSpeedRpm - _simulatedSpeedRpm) * 0.005f;
+      break;
+    case ROLLER_MODE_POSITION:
+      desiredSpeedRpm = std::max(-180.0f, std::min(180.0f, (_targetPosRev - _simulatedPosRev) * 600.0f));
+      _simulatedCurrentA = (desiredSpeedRpm - _simulatedSpeedRpm) * 0.005f;
+      break;
+    default:
+      break;
+    }
+  }
+  else
+  {
+    _simulatedCurrentA = 0.0f;
+  }
+
+  const float maxSpeedChangeRpm = 360.0f * elapsedSec;
+  const float speedDiffRpm = desiredSpeedRpm - _simulatedSpeedRpm;
+  _simulatedSpeedRpm += std::max(-maxSpeedChangeRpm, std::min(maxSpeedChangeRpm, speedDiffRpm));
+  _simulatedPosRev += _simulatedSpeedRpm * elapsedSec / 60.0f;
 }

@@ -980,7 +980,10 @@ namespace RouletteControlTask
     _rollerSpeedPidState.trySet(DEFAULT_SPEED_PID_STATE);
     _rollerPosPidState.begin();
     _rollerPosPidState.trySet(DEFAULT_POS_PID_STATE);
-    _roller.begin(&Wire, ROLLER_I2C_ADDR, I2C_SDA_PIN, I2C_SCL_PIN, I2C_FREQ);
+    if (!_roller.begin(&Wire, ROLLER_I2C_ADDR, I2C_SDA_PIN, I2C_SCL_PIN, I2C_FREQ))
+    {
+      _serial->println("Roller I2C unavailable: using motor simulation");
+    }
     _roller.setOutput(0);
     _extio.begin(&Wire, I2C_SDA_PIN, I2C_SCL_PIN, EXTIO2_DEFAULT_ADDR, false);
     _extio.setAllPinMode(DIGITAL_OUTPUT_MODE);
