@@ -32,6 +32,6 @@ inline int32_t nextRevolutionPos(int32_t currentPos, bool forward, int32_t targe
                                   int32_t oneRevolution = ROULETTE_ONE_REVOLUTION)
 {
     const float shifted = (float)(currentPos - targetAngle) / (float)oneRevolution;
-    const float n = forward ? std::ceilf(shifted) : std::floorf(shifted);
+    const float n = forward ? std::ceil(shifted) : std::floor(shifted);
     return (int32_t)(n * (float)oneRevolution) + targetAngle;
 }
