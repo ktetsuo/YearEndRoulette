@@ -107,10 +107,12 @@ namespace RouletteControlTask
   /// @brief 制御モードを取得する
   ControlMode getControlMode();
 
-  /// @brief 目標の数字を設定する
+  /// @brief 目標の数字を設定する（0～9、範囲外は無視）
   void setTargetNumber(int number);
-  /// @brief 目標の数字を取得する
+  /// @brief 目標の数字を取得する（0～9）
   int getTargetNumber();
+  /// @brief 現在の数字を取得する（0～9）
+  int getCurrentNumber();
 
   /// @brief 狙い制御時間を設定する [msec]
   void setTargettingMsec(unsigned long msec);

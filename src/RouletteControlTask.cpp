@@ -110,11 +110,11 @@ namespace
   volatile float _posRev = 0.0f;          // 位置フィードバック値[rev]
   volatile float _targetPosRev = 0.0f;    // ターゲット位置[rev]
   volatile float _targetAngleRev = 0.0f;  // ターゲット角度[rev]
-  volatile int _targetNumber = 1;         // 目標の数字（1～8）
-  volatile float _zeroPosRev = 0.0f;      // 位置のゼロ点（8と1の間）[rev]
+  volatile int _targetNumber = 0;         // 目標の数字（0～9）
+  volatile float _zeroPosRev = 0.0f;      // 位置のゼロ点（9と0の間）[rev]
   volatile unsigned long _targettingMsec = 275; // ターゲット位置に向けて制御する時間[ms]
   volatile float _targettingSec = _targettingMsec / 1000.0f; // ターゲット位置に向けて制御する時間[秒]
-  volatile int _currentNumber = 0;        // 現在の数字（1～8）
+  volatile int _currentNumber = 0;        // 現在の数字（0～9）
 
   volatile ControlMode _lastControlMode = ControlMode::NONE;
   volatile ControlMode _controlMode = ControlMode::ROULETTE_CURRENT;
@@ -198,51 +198,6 @@ namespace
     }
     return posRev + diff; // 現在位置に差を加えることで、最も近いターゲット位置を計算
   }
-
-  /// @brief 回転位置を0.0～1.0の範囲に正規化する
-  float normalizeRev(float rev)
-  {
-    return rev - std::floor(rev);
-  }
-
-  /// @brief 数字の中心に対応する角度を計算する
-  /// @param number ルーレットの数字（1～8）
-  /// @return 角度[rev]
-  /// @details ルーレットの数字に対応する角度は、1～8の数字に対して0.0～1.0の範囲で割り当てられる
-  float numberToAngleRev(int number)
-  {
-    if (number < 1 || number > 8)
-    {
-      return 0.0f;
-    }
-    // 数字の増加方向を位置の正方向と逆にするため、ゼロ点から減算する
-    const float angle = _zeroPosRev - (number - 0.5f) / 8.0f;
-    // 角度を0.0～1.0の範囲に正規化
-    return normalizeRev(angle);
-  }
-
-  /// @brief 現在の位置から対応する数字を計算する
-  /// @param posRev 現在の位置[rev]
-  /// @return ルーレットの数字（1～8）
-  /// @details 現在の位置に対応する数字は、0.0～1.0の範囲で割り当てられた8つの数字に対応する
-  int posRevToNumber(float posRev)
-  {
-    // 数字の増加方向を位置の正方向と逆にするため、ゼロ点からの逆向き差分を使う
-    float normalizedPos = normalizeRev(_zeroPosRev - posRev);
-    // 0.0～1.0の範囲を8等分して、対応する数字を計算
-    int number = static_cast<int>(normalizedPos * 8.0f) + 1;
-    // 数字が1～8の範囲に収まるように調整
-    if (number < 1)
-    {
-      number = 1;
-    }
-    else if (number > 8)
-    {
-      number = 8;
-    }
-    return number;
-  }
-
 
   /// @brief 制御なしモードでの制御ステップ
   void controlStepNoneMode(unsigned long t0, unsigned long stepCount)
@@ -505,7 +460,7 @@ namespace
         // 現在の速度で、トリガーセンサー1から一定時間後に到達する予想位置を求める
         const float estimatedReachPosRev = _posRev + currentRevPerSec * _targettingSec;
         // ターゲット位置を、目標の数字に対応する角度に最も近い位置に設定
-        _targettingPosRev = calcNearestTargetPosRev(estimatedReachPosRev, numberToAngleRev(_targetNumber));
+        _targettingPosRev = calcNearestTargetPosRev(estimatedReachPosRev, numberToAngleRev(_targetNumber, _zeroPosRev));
         // 次の状態へ移行
         _controlState = ControlState::TARGETING1;
       }
@@ -674,7 +629,7 @@ namespace
     _currentA = _roller.getCurrentA();
     _speedRpm = _roller.getSpeedRpm();
     _posRev = _roller.getPosRev();
-    _currentNumber = posRevToNumber(_posRev);
+    _currentNumber = posRevToNumber(_posRev, _zeroPosRev);
     // 制御モードに応じた制御ステップを実行
     switch (_controlMode)
     {
@@ -911,6 +866,11 @@ namespace RouletteControlTask
 
   void setTargetNumber(int number)
   {
+    if (!isValidRouletteNumber(number))
+    {
+      _serial->println("num: expected 0-9");
+      return;
+    }
     _targetNumber = number;
   }
 

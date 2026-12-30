@@ -158,6 +158,8 @@ void loop() {
   const float speedRpm = RouletteControlTask::getSpeedRpm();
   const float currentA = RouletteControlTask::getCurrentA();
   const float posRev = RouletteControlTask::getPosRev();
+  const int targetNumber = RouletteControlTask::getTargetNumber();
+  const int currentNumber = RouletteControlTask::getCurrentNumber();
 
   constexpr int lcdWidth = 128;
   constexpr int lcdHeight = 128;
@@ -183,6 +185,11 @@ void loop() {
   // 現在の位置を表示
   _canvas.setCursor(0, fontHeight * 4);
   _canvas.printf("Pos:%6.2f", posRev);
+  // 目標の数字と現在の数字を表示
+  _canvas.setCursor(0, fontHeight * 5);
+  _canvas.printf("Tgt:%d", targetNumber);
+  _canvas.setCursor(0, fontHeight * 6);
+  _canvas.printf("Num:%d", currentNumber);
   // 過去の制御ループの実行時間の最大値を表示
   const unsigned long intervalMsMax = *std::max_element(_intervalMsBuffer.begin(), _intervalMsBuffer.end());
   _canvas.setCursor(lcdWidth - 1 - fontWidth * 4, lcdHeight - 1 - fontHeight);

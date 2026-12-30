@@ -1,8 +1,43 @@
 #pragma once
 #include <cmath>
 #include <cstdint>
+#include <limits>
 
 static constexpr int32_t ROULETTE_ONE_REVOLUTION = 36000; // 1回転 = 36000 [0.01deg]
+static constexpr int ROULETTE_NUMBER_COUNT = 10;
+
+inline bool isValidRouletteNumber(int number)
+{
+    return number >= 0 && number < ROULETTE_NUMBER_COUNT;
+}
+
+/// @brief 回転位置を0.0～1.0の範囲に正規化する
+inline float normalizeRev(float rev)
+{
+    return rev - std::floor(rev);
+}
+
+/// @brief 数字の中心に対応する角度を計算する（ゼロ点は9と0の間）
+inline float numberToAngleRev(int number, float zeroPosRev)
+{
+    if (!isValidRouletteNumber(number)) {
+        return 0.0f;
+    }
+    // 数字の増加方向を位置の正方向と逆にするため、ゼロ点から減算する
+    const float angle = zeroPosRev - (number + 0.5f) / ROULETTE_NUMBER_COUNT;
+    return normalizeRev(angle);
+}
+
+/// @brief 現在の位置から対応する数字を計算する（ゼロ点は9と0の間）
+inline int posRevToNumber(float posRev, float zeroPosRev)
+{
+    const float normalizedPos = normalizeRev(zeroPosRev - posRev);
+    // 境界値の浮動小数点誤差を吸収する（0と9の境界は0側とする）
+    const float scaledPos = normalizedPos * ROULETTE_NUMBER_COUNT;
+    const int number = static_cast<int>(scaledPos + std::numeric_limits<float>::epsilon() * ROULETTE_NUMBER_COUNT);
+    // 浮動小数点の丸めで正規化後の値が1.0になる場合も、最後の数字に収める
+    return number < ROULETTE_NUMBER_COUNT ? number : ROULETTE_NUMBER_COUNT - 1;
+}
 
 /// @brief 初速v0から一定加速度でt秒後にtheta進むときの終速を返す
 /// @param initialSpeedRpm 初速 [rpm]
