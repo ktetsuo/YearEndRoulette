@@ -112,7 +112,7 @@ namespace
   volatile float _targetAngleRev = 0.0f;  // ターゲット角度[rev]
   volatile int _targetNumber = 0;         // 目標の数字（0～9）
   volatile float _zeroPosRev = 0.0f;      // 位置のゼロ点（9と0の間）[rev]
-  volatile unsigned long _targettingMsec = 275; // ターゲット位置に向けて制御する時間[ms]
+  volatile unsigned long _targettingMsec = 230; // ターゲット位置に向けて制御する時間[ms]
   volatile float _targettingSec = _targettingMsec / 1000.0f; // ターゲット位置に向けて制御する時間[秒]
   volatile int _currentNumber = 0;        // 現在の数字（0～9）
 
