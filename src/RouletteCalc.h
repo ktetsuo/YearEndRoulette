@@ -23,15 +23,15 @@ inline float numberToAngleRev(int number, float zeroPosRev)
     if (!isValidRouletteNumber(number)) {
         return 0.0f;
     }
-    // 数字の増加方向を位置の正方向と逆にするため、ゼロ点から減算する
-    const float angle = zeroPosRev - (number + 0.5f) / ROULETTE_NUMBER_COUNT;
+    // 数字の増加方向は位置の正方向と同じにする
+    const float angle = zeroPosRev + (number + 0.5f) / ROULETTE_NUMBER_COUNT;
     return normalizeRev(angle);
 }
 
 /// @brief 現在の位置から対応する数字を計算する（ゼロ点は9と0の間）
 inline int posRevToNumber(float posRev, float zeroPosRev)
 {
-    const float normalizedPos = normalizeRev(zeroPosRev - posRev);
+    const float normalizedPos = normalizeRev(posRev - zeroPosRev);
     // 境界値の浮動小数点誤差を吸収する（0と9の境界は0側とする）
     const float scaledPos = normalizedPos * ROULETTE_NUMBER_COUNT;
     const int number = static_cast<int>(scaledPos + std::numeric_limits<float>::epsilon() * ROULETTE_NUMBER_COUNT);

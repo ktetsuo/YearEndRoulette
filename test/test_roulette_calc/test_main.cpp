@@ -132,8 +132,8 @@ void test_calc_final_speed_invalid_time_returns_initial_speed()
 
 void test_roulette_ten_number_centers()
 {
-    const float expectedAngles[] = {0.95f, 0.85f, 0.75f, 0.65f, 0.55f,
-                                    0.45f, 0.35f, 0.25f, 0.15f, 0.05f};
+    const float expectedAngles[] = {0.05f, 0.15f, 0.25f, 0.35f, 0.45f,
+                                    0.55f, 0.65f, 0.75f, 0.85f, 0.95f};
     for (int number = 0; number < ROULETTE_NUMBER_COUNT; ++number)
     {
         TEST_ASSERT_TRUE(isValidRouletteNumber(number));
@@ -147,21 +147,21 @@ void test_roulette_ten_number_centers()
 void test_roulette_ten_number_boundaries()
 {
     TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.0f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(9, posRevToNumber(0.0001f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(-0.0001f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.9001f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(1, posRevToNumber(0.9f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(1, posRevToNumber(0.8001f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(2, posRevToNumber(0.8f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(8, posRevToNumber(0.2f, 0.0f));
-    TEST_ASSERT_EQUAL_INT(9, posRevToNumber(0.1f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.0001f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(9, posRevToNumber(-0.0001f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.0999f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(1, posRevToNumber(0.1f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(1, posRevToNumber(0.1999f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(2, posRevToNumber(0.2f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(8, posRevToNumber(0.8f, 0.0f));
+    TEST_ASSERT_EQUAL_INT(9, posRevToNumber(0.9f, 0.0f));
 }
 
 void test_roulette_ten_numbers_with_shifted_zero_and_multiple_revolutions()
 {
     const float zero = 0.25f;
-    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.2f, numberToAngleRev(0, zero));
-    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.3f, numberToAngleRev(9, zero));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.3f, numberToAngleRev(0, zero));
+    TEST_ASSERT_FLOAT_WITHIN(0.0001f, 0.2f, numberToAngleRev(9, zero));
     for (int number = 0; number < ROULETTE_NUMBER_COUNT; ++number)
     {
         const float angle = numberToAngleRev(number, zero);
@@ -170,9 +170,10 @@ void test_roulette_ten_numbers_with_shifted_zero_and_multiple_revolutions()
         TEST_ASSERT_EQUAL_INT(number, posRevToNumber(angle - 3.0f, zero));
     }
     TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.25f, zero));
-    TEST_ASSERT_EQUAL_INT(9, posRevToNumber(0.2501f, zero));
-    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.1501f, zero));
-    TEST_ASSERT_EQUAL_INT(1, posRevToNumber(0.15f, zero));
+    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.2501f, zero));
+    TEST_ASSERT_EQUAL_INT(9, posRevToNumber(0.2499f, zero));
+    TEST_ASSERT_EQUAL_INT(0, posRevToNumber(0.3499f, zero));
+    TEST_ASSERT_EQUAL_INT(1, posRevToNumber(0.35f, zero));
 }
 
 int main()
